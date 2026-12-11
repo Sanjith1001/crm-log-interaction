@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from app.agent.state import AgentState
 from app.agent.llm import call_llm, router_model_name
 from app.agent.prompts.router_prompt import ROUTER_SYSTEM_PROMPT
@@ -31,8 +32,17 @@ async def router_node(state: AgentState) -> AgentState:
         except Exception:
             pass
 
+    # If there is a pending confirmation (e.g. edit_interaction confirm/cancel), route directly
+    pending = state.get("pending_confirmation")
+    if pending and pending.get("tool"):
+        lowered = raw_input.lower().strip()
+        if any(word in lowered for word in ["yes", "confirm", "ok", "approve", "do it", "no", "cancel", "stop", "abort"]):
+            state["selected_tool"] = pending["tool"]
+            state["tool_args"] = pending.get("args")
+            return state
+
     # Chat mode LLM routing
-    user_msg = f"Current user input: {raw_input}"
+    user_msg = f"Today's date is {date.today().isoformat()}.\nCurrent user input: {raw_input}"
     if state.get("messages"):
         history = []
         for msg in state["messages"][-5:]:
@@ -46,7 +56,12 @@ async def router_node(state: AgentState) -> AgentState:
                 role = "user"
                 content = str(msg)
             history.append(f"{role.capitalize()}: {content}")
-        user_msg = "Conversation history:\n" + "\n".join(history) + f"\n\nCurrent user input: {raw_input}"
+        user_msg = (
+            f"Today's date is {date.today().isoformat()}.\n"
+            + "Conversation history:\n"
+            + "\n".join(history)
+            + f"\n\nCurrent user input: {raw_input}"
+        )
 
     response_text = await call_llm(
         system_prompt=ROUTER_SYSTEM_PROMPT,

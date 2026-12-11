@@ -21,6 +21,8 @@ export function ToolCallBadge({ tool, args }: ToolCallBadgeProps) {
         return "HCP Lookup";
       case "followup_recommendation":
         return "Get Recommendation";
+      case "schedule_followup":
+        return "Schedule Follow-up";
       default:
         return name;
     }

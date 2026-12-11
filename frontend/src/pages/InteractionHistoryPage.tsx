@@ -83,7 +83,7 @@ export function InteractionHistoryPage() {
                 <th>Hospital</th>
                 <th>Visit Date</th>
                 <th>Products discussed</th>
-                <th>Source</th>
+                <th>Type / Status</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -95,10 +95,10 @@ export function InteractionHistoryPage() {
                   </td>
                   <td>{item.hcp_hospital}</td>
                   <td>{item.visit_date}</td>
-                  <td>{item.products_discussed.join(", ")}</td>
+                  <td>{item.products_discussed && item.products_discussed.length > 0 ? item.products_discussed.join(", ") : "—"}</td>
                   <td>
                     <span className={`source-badge ${item.source}`}>
-                      {item.source}
+                      {item.source === "scheduled" ? "Scheduled" : item.source}
                     </span>
                   </td>
                   <td>
@@ -157,7 +157,9 @@ export function InteractionHistoryPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>Visit Details</h3>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>
+                {selectedItem.source === "scheduled" ? "Scheduled Follow-up" : "Visit Details"}
+              </h3>
               <button
                 style={{ background: "none", border: "none", fontSize: 18, color: "var(--text-secondary)", cursor: "pointer" }}
                 onClick={() => setSelectedItem(null)}
@@ -176,15 +178,57 @@ export function InteractionHistoryPage() {
                 <strong>{selectedItem.hcp_hospital}</strong>
               </div>
               <div>
-                <span style={{ color: "var(--text-secondary)" }}>Visit Date: </span>
+                <span style={{ color: "var(--text-secondary)" }}>
+                  {selectedItem.source === "scheduled" ? "Appointment Date: " : "Visit Date: "}
+                </span>
                 <strong>{selectedItem.visit_date}</strong>
               </div>
+              {selectedItem.source === "scheduled" && selectedItem.extracted_entities?.appointment_time && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>Appointment Time: </span>
+                  <strong>{selectedItem.extracted_entities.appointment_time}</strong>
+                </div>
+              )}
               <div>
                 <span style={{ color: "var(--text-secondary)" }}>AI Summary: </span>
                 <p style={{ marginTop: 6, padding: 12, backgroundColor: "var(--bg-tertiary)", borderRadius: 6, border: "1px solid var(--border)" }}>
                   {selectedItem.summary}
                 </p>
               </div>
+              {selectedItem.raw_notes && selectedItem.raw_notes !== selectedItem.summary && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>Notes: </span>
+                  <p style={{ marginTop: 6, padding: 12, backgroundColor: "var(--bg-tertiary)", borderRadius: 6, border: "1px solid var(--border)" }}>
+                    {selectedItem.raw_notes}
+                  </p>
+                </div>
+              )}
+              {selectedItem.products_discussed && selectedItem.products_discussed.length > 0 && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>Products Discussed: </span>
+                  <strong>{selectedItem.products_discussed.join(", ")}</strong>
+                </div>
+              )}
+              {selectedItem.extracted_entities?.sentiment && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>HCP Sentiment: </span>
+                  <strong>{selectedItem.extracted_entities.sentiment}</strong>
+                </div>
+              )}
+              {selectedItem.extracted_entities?.materials_shared && selectedItem.extracted_entities.materials_shared.length > 0 && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>Materials Shared: </span>
+                  <strong>{selectedItem.extracted_entities.materials_shared.join(", ")}</strong>
+                </div>
+              )}
+              {selectedItem.extracted_entities?.outcomes && (
+                <div>
+                  <span style={{ color: "var(--text-secondary)" }}>Outcomes: </span>
+                  <p style={{ marginTop: 6, padding: 12, backgroundColor: "var(--bg-tertiary)", borderRadius: 6, border: "1px solid var(--border)" }}>
+                    {selectedItem.extracted_entities.outcomes}
+                  </p>
+                </div>
+              )}
               {selectedItem.samples_given && selectedItem.samples_given.length > 0 && (
                 <div>
                   <span style={{ color: "var(--text-secondary)" }}>Samples Distributed: </span>

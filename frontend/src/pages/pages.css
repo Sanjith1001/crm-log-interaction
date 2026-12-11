@@ -358,6 +358,11 @@
   color: #c084fc;
 }
 
+.source-badge.scheduled {
+  background-color: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
 /* HCP Page styles */
 .hcp-grid {
   display: grid;

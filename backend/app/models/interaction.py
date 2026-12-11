@@ -24,7 +24,7 @@ class Interaction(Base):
     samples_given: Mapped[list] = mapped_column(JSON, nullable=True, default=list)
     action_items: Mapped[list] = mapped_column(JSON, nullable=True, default=list)
     follow_up_date: Mapped[date] = mapped_column(Date, nullable=True)
-    source: Mapped[str] = mapped_column(String(50), nullable=False)  # 'form' or 'chat'
+    source: Mapped[str] = mapped_column(String(50), nullable=False)  # 'form', 'chat', or 'scheduled'
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

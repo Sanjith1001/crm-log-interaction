@@ -38,7 +38,10 @@ async def list_interactions(
             or_(
                 Interaction.raw_notes.ilike(f"%{query}%"),
                 Interaction.summary.ilike(f"%{query}%"),
+                Interaction.source.ilike(f"%{query}%"),
                 Hcp.name.ilike(f"%{query}%"),
+                Hcp.hospital.ilike(f"%{query}%"),
+                Hcp.specialty.ilike(f"%{query}%"),
             )
         )
     result = await db.execute(stmt)

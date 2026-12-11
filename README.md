@@ -22,7 +22,7 @@ Following regulatory and usability guidelines, **representatives do not need to 
 *   **Frontend**: React (TypeScript), Redux Toolkit (state management), RTK Query (API caching), Vanilla CSS.
 *   **Backend**: Python, FastAPI, SQLAlchemy (async SQLite database connection).
 *   **AI Agent Framework**: LangGraph (supervisor routing and state transitions).
-*   **LLMs**: Groq Cloud APIs powered by **`llama-3.3-70b-versatile`** (supervisor router & responder) and **`gemma2-9b-it`** (entity extraction).
+*   **LLMs**: Groq Cloud APIs powered by **`openai/gpt-oss-20b`** (supervisor router) and **`openai/gpt-oss-120b`** (response generation and tool tasks).
 *   **Database**: SQLite local file (`crm.db`).
 
 ---
@@ -39,7 +39,7 @@ The LangGraph supervisor routes user prompts to ten specific sales-oriented tool
 | **`search_interaction`** | Searches past meeting logs via NLP | *"Find all interactions where Keytruda was discussed."* |
 | **`hcp_lookup`** | Displays physician specialty, location, and past timeline | *"Show profile details for Dr. Rao."* |
 | **`followup_recommendation`** | Formulates clinical strategic roadmaps based on engagement history | *"What should I focus on for my next visit with Dr. Rao?"* |
-| **`schedule_followup`** | Saves follow-up appointments and scheduling times | *"Schedule a follow-up with Dr. Rao on August 5th at 3pm."* |
+| **`schedule_followup`** | Saves follow-up appointments to Interaction History | *"Schedule a follow-up with Dr. Rao on August 5th at 3pm."* |
 | **`product_lookup`** | Queries drug indications, dosage instructions, and stock | *"Tell me about Lipitor."* |
 | **`compliance_audit`** | Audits sample distribution logs against FDA limits (max 20) | *"Run a compliance check on Dr. Rao."* |
 | **`sales_summary`** | Generates representative weekly performance summaries | *"Generate my weekly sales summary."* |

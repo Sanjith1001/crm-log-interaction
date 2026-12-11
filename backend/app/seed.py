@@ -3,7 +3,7 @@ import uuid
 from datetime import date
 from sqlalchemy.ext.asyncio import create_async_engine
 from app.config import settings
-from app.models import Base, Representative, Hcp, Product, Interaction
+from app.models import Base, Representative, Hcp, Product, PrescriptionPreference, Interaction
 
 async def seed_data():
     print(f"Connecting to database: {settings.database_url}")
@@ -35,11 +35,6 @@ async def seed_data():
             specialty="Cardiology",
             hospital="Apollo Hospital",
             city="Bangalore",
-            prescription_preferences={
-                "brand_preference": "Lipitor",
-                "patient_volume": "high",
-                "notes": "Prefers evening visits."
-            }
         )
         hcp_sharma = Hcp(
             id=uuid.UUID("b134d1b8-6a56-4c91-9e2e-2f587aa5d7c8"),
@@ -47,11 +42,6 @@ async def seed_data():
             specialty="Diabetology",
             hospital="Fortis Hospital",
             city="Delhi",
-            prescription_preferences={
-                "brand_preference": "Ozempic",
-                "patient_volume": "medium",
-                "notes": "Interested in clinical trial updates."
-            }
         )
         hcp_patil = Hcp(
             id=uuid.UUID("c561b369-2f56-41ee-a841-db1d528ef0c1"),
@@ -59,11 +49,6 @@ async def seed_data():
             specialty="Oncology",
             hospital="Tata Memorial Hospital",
             city="Mumbai",
-            prescription_preferences={
-                "brand_preference": "Keytruda",
-                "patient_volume": "very high",
-                "notes": "Active researcher."
-            }
         )
         hcp_smith = Hcp(
             id=uuid.UUID("d114d1b8-6a56-4c91-9e2e-2f587aa5d7c9"),
@@ -71,11 +56,6 @@ async def seed_data():
             specialty="Cardiology",
             hospital="Metro Cardiology",
             city="Boston",
-            prescription_preferences={
-                "brand_preference": "Lipitor",
-                "patient_volume": "high",
-                "notes": "Prefers clinical trial data."
-            }
         )
         hcp_john = Hcp(
             id=uuid.UUID("e114d1b8-6a56-4c91-9e2e-2f587aa5d7d0"),
@@ -83,11 +63,6 @@ async def seed_data():
             specialty="Cardiology",
             hospital="Mercy Hospital",
             city="Chicago",
-            prescription_preferences={
-                "brand_preference": "Lipitor",
-                "patient_volume": "high",
-                "notes": "Interested in new clinical evidence."
-            }
         )
         session.add_all([hcp_rao, hcp_sharma, hcp_patil, hcp_smith, hcp_john])
 
@@ -113,6 +88,45 @@ async def seed_data():
             category="Cardiology"
         )
         session.add_all([prod_ozempic, prod_keytruda, prod_januvia, prod_lipitor])
+
+        # 3b. Create Prescription Preferences (normalized table with FK to hcp & product)
+        session.add_all([
+            PrescriptionPreference(
+                hcp_id=hcp_rao.id,
+                preferred_product_id=prod_lipitor.id,
+                brand_preference="Lipitor",
+                patient_volume="high",
+                notes="Prefers evening visits.",
+            ),
+            PrescriptionPreference(
+                hcp_id=hcp_sharma.id,
+                preferred_product_id=prod_ozempic.id,
+                brand_preference="Ozempic",
+                patient_volume="medium",
+                notes="Interested in clinical trial updates.",
+            ),
+            PrescriptionPreference(
+                hcp_id=hcp_patil.id,
+                preferred_product_id=prod_keytruda.id,
+                brand_preference="Keytruda",
+                patient_volume="very high",
+                notes="Active researcher.",
+            ),
+            PrescriptionPreference(
+                hcp_id=hcp_smith.id,
+                preferred_product_id=prod_lipitor.id,
+                brand_preference="Lipitor",
+                patient_volume="high",
+                notes="Prefers clinical trial data.",
+            ),
+            PrescriptionPreference(
+                hcp_id=hcp_john.id,
+                preferred_product_id=prod_lipitor.id,
+                brand_preference="Lipitor",
+                patient_volume="high",
+                notes="Interested in new clinical evidence.",
+            ),
+        ])
 
         # 4. Create an Initial Interaction
         interaction = Interaction(

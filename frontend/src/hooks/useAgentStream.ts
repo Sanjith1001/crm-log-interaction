@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from "react-redux";
     addToolCallToLastMessage,
     setToolCallsForLastMessage
   } from "../store/slices/chatSlice";
+  import { agentApi } from "../store/api/agentApi";
 
   export function useAgentStream() {
     const dispatch = useDispatch();
@@ -19,10 +20,22 @@ import { useDispatch, useSelector } from "react-redux";
     const sendMessage = async (text: string, mode: "form" | "chat" = "chat") => {
       if (isStreaming) return;
 
+      let displayText = text;
+      if (mode === "form") {
+        try {
+          const parsed = JSON.parse(text);
+          const targetName = parsed.hcp_name || "HCP";
+          const targetDate = parsed.visit_date ? ` (${parsed.visit_date})` : "";
+          displayText = `📝 Logged interaction form for ${targetName}${targetDate}`;
+        } catch {
+          displayText = "📝 Submitted interaction form";
+        }
+      }
+
       dispatch(addMessage({
         id: `msg-${Date.now()}-user`,
         sender: "user",
-        text
+        text: displayText
       }));
 
       const agentMsgId = `msg-${Date.now()}-agent`;
@@ -87,6 +100,13 @@ import { useDispatch, useSelector } from "react-redux";
                   
                   if (data.tool_calls) {
                     dispatch(setToolCallsForLastMessage(data.tool_calls));
+                    if (data.tool_calls.some((toolCall: { tool?: string }) =>
+                      ["log_interaction", "schedule_followup", "edit_interaction"].includes(toolCall.tool || "")
+                    )) {
+                      dispatch(agentApi.util.invalidateTags(["Interactions", "Hcps"]));
+                    } else if (data.tool_calls.some((toolCall: { tool?: string }) => toolCall.tool === "add_hcp")) {
+                      dispatch(agentApi.util.invalidateTags(["Hcps"]));
+                    }
                   }
                   if (data.pending_confirmation) {
                     dispatch(setPendingConfirmation(data.pending_confirmation));

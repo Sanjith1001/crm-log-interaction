@@ -24,7 +24,9 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
     if tool_args and "form_data" in tool_args:
         form_data = tool_args["form_data"]
         hcp_id = uuid.UUID(form_data["hcp_id"])
-        products_discussed = [uuid.UUID(p) for p in form_data.get("products_discussed", [])]
+        products_discussed = list(dict.fromkeys(
+            uuid.UUID(p) for p in form_data.get("products_discussed", [])
+        ))
         samples_given = form_data.get("samples_given", [])
         action_items = form_data.get("action_items", [])
         
@@ -37,18 +39,30 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
             follow_up_date = date.fromisoformat(form_data["follow_up_date"])
             
         raw_notes = form_data.get("notes", "")
-        summary = form_data.get("summary") or "Logged via Structured Form."
+        summary = form_data.get("summary") or (
+            raw_notes[:200] + ("..." if len(raw_notes) > 200 else "")
+            if raw_notes.strip()
+            else "Logged via Structured Form."
+        )
+
+        extracted_entities = {
+            "hcp_name": form_data.get("hcp_name"),
+            "interaction_type": form_data.get("interaction_type"),
+            "visit_time": form_data.get("visit_time"),
+            "attendees": form_data.get("attendees"),
+            "sentiment": form_data.get("sentiment"),
+            "materials_shared": form_data.get("materials_shared", []),
+            "outcomes": form_data.get("outcomes"),
+            "samples_given": samples_given,
+            "action_items": action_items,
+        }
 
         interaction_in = InteractionCreate(
             hcp_id=hcp_id,
             visit_date=visit_date,
             raw_notes=raw_notes,
             summary=summary,
-            extracted_entities={
-                "hcp_name": form_data.get("hcp_name"),
-                "samples_given": samples_given,
-                "action_items": action_items
-            },
+            extracted_entities=extracted_entities,
             samples_given=samples_given,
             action_items=action_items,
             follow_up_date=follow_up_date,
@@ -71,7 +85,7 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
 
     # Chat Mode Entity Extraction
     response_text = await call_llm(
-        system_prompt=EXTRACTION_SYSTEM_PROMPT,
+        system_prompt=f"{EXTRACTION_SYSTEM_PROMPT}\nToday's date is {date.today().isoformat()}.",
         user_prompt=raw_input,
         model=router_model_name(),
         response_format={"type": "json_object"}
@@ -103,7 +117,7 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
     for prod_name in extracted_products:
         result = await db.execute(select(Product).where(Product.name.ilike(f"%{prod_name}%")))
         p = result.scalar_one_or_none()
-        if p:
+        if p and p.id not in products_discussed:
             products_discussed.append(p.id)
 
     visit_date = date.today()

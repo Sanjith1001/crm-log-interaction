@@ -1,5 +1,6 @@
 import { useDispatch, useSelector } from "react-redux";
 import { Message, setPendingConfirmation, addMessage } from "../../store/slices/chatSlice";
+import { agentApi } from "../../store/api/agentApi";
 import { ToolCallBadge } from "./ToolCallBadge";
 import { ExtractedEntitiesPanel } from "../interaction/ExtractedEntitiesPanel";
 import { RootState } from "../../store/store";
@@ -33,6 +34,10 @@ export function MessageBubble({ message }: { message: Message }) {
         text: data.final_response,
         toolCalls: data.tool_calls_made
       }));
+
+      if (choice === "confirm" && data.status === "success") {
+        dispatch(agentApi.util.invalidateTags(["Interactions", "Hcps"]));
+      }
     } catch (e) {
       dispatch(addMessage({
         id: `confirm-${Date.now()}-agent`,

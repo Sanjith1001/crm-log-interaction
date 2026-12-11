@@ -23,10 +23,14 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
     if pending and pending.get("tool") == "edit_interaction":
         if any(word in raw_input for word in ["yes", "confirm", "ok", "approve", "do it"]):
             interaction_id = uuid.UUID(pending["args"]["interaction_id"])
-            update_data = pending["args"]["data"]
+            raw_update_data = dict(pending["args"]["data"])
+            update_data = dict(raw_update_data)
             
             if "products_discussed" in update_data:
-                update_data["products_discussed"] = [uuid.UUID(p) for p in update_data["products_discussed"]]
+                update_data["products_discussed"] = list(dict.fromkeys(
+                    uuid.UUID(p) if not isinstance(p, uuid.UUID) else p
+                    for p in update_data["products_discussed"]
+                ))
                 
             interaction = await interaction_service.update_interaction(
                 db, interaction_id, update_data, representative_id
@@ -48,7 +52,7 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
                 "args": {
                     "interaction_id": str(interaction_id),
                     "status": "confirmed",
-                    "data": update_data
+                    "data": raw_update_data
                 }
             })
             return state
@@ -85,13 +89,25 @@ async def run(state: AgentState, config: RunnableConfig) -> AgentState:
         })
         return state
 
-    # 3. Chat Mode Edit Request
-    interactions = await interaction_service.list_interactions(db, representative_id=representative_id)
-    if not interactions:
+    # 3. Chat Mode Edit Request - Fetch latest interaction by insertion order (created_at)
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+    from app.models.interaction import Interaction
+    
+    stmt = (
+        select(Interaction)
+        .options(selectinload(Interaction.hcp), selectinload(Interaction.products))
+        .where(Interaction.representative_id == representative_id)
+        .order_by(Interaction.created_at.desc())
+        .limit(1)
+    )
+    res = await db.execute(stmt)
+    target_interaction = res.scalar_one_or_none()
+    
+    if not target_interaction:
         state["tool_result"] = {"error": "No interactions found to edit."}
         return state
 
-    target_interaction = interactions[0]
     existing_entities = dict(target_interaction.extracted_entities or {})
 
     system_prompt = f"""You are an editing assistant. The user wants to edit an interaction.
@@ -167,7 +183,7 @@ Output format:
         for name in changes_data["products_discussed"]:
             res = await db.execute(select(Product).where(Product.name.ilike(f"%{name}%")))
             p = res.scalar_one_or_none()
-            if p:
+            if p and str(p.id) not in prod_uuids:
                 prod_uuids.append(str(p.id))
         changes_data["products_discussed"] = prod_uuids
 

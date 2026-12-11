@@ -142,20 +142,38 @@ function HcpDetailView({
             </div>
             {hcpDetails.prescription_preferences && (
               <div style={{ marginTop: 8, borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-                <span style={{ color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
+                <span style={{ color: "var(--text-secondary)", display: "block", marginBottom: 8 }}>
                   Prescription Preferences:
                 </span>
-                <pre
+                <div
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     padding: 12,
                     borderRadius: 6,
-                    fontFamily: "monospace",
-                    fontSize: 12,
+                    border: "1px solid var(--border)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                    fontSize: 13,
                   }}
                 >
-                  {JSON.stringify(hcpDetails.prescription_preferences, null, 2)}
-                </pre>
+                  <div>
+                    <span style={{ color: "var(--text-secondary)" }}>Brand Preference: </span>
+                    <strong>{hcpDetails.prescription_preferences.brand_preference || "None"}</strong>
+                  </div>
+                  <div>
+                    <span style={{ color: "var(--text-secondary)" }}>Patient Volume: </span>
+                    <strong style={{ textTransform: "capitalize" }}>
+                      {hcpDetails.prescription_preferences.patient_volume || "—"}
+                    </strong>
+                  </div>
+                  {hcpDetails.prescription_preferences.notes && (
+                    <div>
+                      <span style={{ color: "var(--text-secondary)" }}>Notes: </span>
+                      <span>{hcpDetails.prescription_preferences.notes}</span>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

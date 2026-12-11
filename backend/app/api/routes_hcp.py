@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.deps import get_db_session
 from app.services import hcp_service, interaction_service
-from app.schemas.hcp import HcpRead
+from app.schemas.hcp import HcpRead, PrescriptionPreferenceRead
 
 router = APIRouter(tags=["hcp"])
 
@@ -48,3 +48,21 @@ async def get_hcp(
         "prescription_preferences": hcp.prescription_preferences,
         "recent_interactions": recent
     }
+
+
+@router.put("/hcp/{hcp_id}/preferences", response_model=PrescriptionPreferenceRead)
+async def update_hcp_preferences(
+    hcp_id: uuid.UUID,
+    payload: PrescriptionPreferenceRead,
+    db: AsyncSession = Depends(get_db_session),
+):
+    pref = await hcp_service.upsert_prescription_preference(
+        db,
+        hcp_id=hcp_id,
+        brand_preference=payload.brand_preference,
+        patient_volume=payload.patient_volume,
+        notes=payload.notes,
+    )
+    if not pref:
+        raise HTTPException(status_code=404, detail="HCP not found")
+    return pref
